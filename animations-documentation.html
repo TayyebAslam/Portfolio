@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Portfolio Website - Animations Documentation</title>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            line-height: 1.6;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 40px 20px;
+            color: #333;
+        }
+        h1 { color: #f97316; border-bottom: 3px solid #f97316; padding-bottom: 10px; }
+        h2 { color: #ea580c; margin-top: 30px; }
+        h3 { color: #dc2626; }
+        code { background: #f3f4f6; padding: 2px 6px; border-radius: 4px; font-size: 0.9em; }
+        pre { background: #1f2937; color: #f9fafb; padding: 20px; border-radius: 8px; overflow-x: auto; }
+        .feature-box { background: #fef3c7; border-left: 4px solid #f59e0b; padding: 15px; margin: 15px 0; }
+        .tech-stack { background: #dbeafe; border-left: 4px solid #3b82f6; padding: 15px; margin: 15px 0; }
+        ul { padding-left: 20px; }
+        li { margin: 8px 0; }
+        @media print {
+            body { margin: 0; padding: 20px; }
+            .no-print { display: none; }
+        }
+    </style>
+</head>
+<body>
+    <h1>Portfolio Website - Animations Documentation</h1>
+    
+    <div class="tech-stack">
+        <strong>Tech Stack:</strong> Next.js 15, TypeScript, Framer Motion, Tailwind CSS, shadcn/ui
+    </div>
+
+    <h2>🎯 Animation System Overview</h2>
+    <p>This portfolio website implements a comprehensive animation system using <strong>Framer Motion</strong> that provides smooth, performant animations triggered by scroll events and user interactions.</p>
+
+    <div class="feature-box">
+        <strong>Key Features:</strong>
+        <ul>
+            <li>Scroll-triggered entrance animations for all sections</li>
+            <li>Infinite typing animation in hero section</li>
+            <li>Smooth progress bars with animated counters</li>
+            <li>Active navigation highlighting</li>
+            <li>Theme-aware animations</li>
+        </ul>
+    </div>
+
+    <h2>🎬 Framer Motion Implementation</h2>
+
+    <h3>Core Animation Hook</h3>
+    <pre><code>const useScrollAnimation = () => {
+  const controls = useAnimation()
+  const [ref, inView] = useInView({
+    threshold: 0.1,
+    triggerOnce: false // Animations trigger every time
+  })
+
+  useEffect(() => {
+    if (inView) {
+      controls.start('visible')
+    } else {
+      controls.start('hidden')
+    }
+  }, [controls, inView])
+
+  return [ref, controls]
+}</code></pre>
+
+    <h3>Animation Variants</h3>
+    <pre><code>const fadeInUp = {
+  hidden: { opacity: 0, y: 60 },
+  visible: { 
+    opacity: 1, 
+    y: 0,
+    transition: { duration: 0.8, ease: "easeOut" }
+  }
+}
+
+const staggerContainer = {
+  hidden: { opacity: 0 },
+  visible: {
+    opacity: 1,
+    transition: {
+      staggerChildren: 0.2,
+      delayChildren: 0.1
+    }
+  }
+}</code></pre>
+
+    <h2>⌨️ Infinite Typing Animation</h2>
+    <p>The hero section features a continuous typing animation that cycles through different roles:</p>
+
+    <pre><code>const [displayText, setDisplayText] = useState('')
+const [currentIndex, setCurrentIndex] = useState(0)
+const [isDeleting, setIsDeleting] = useState(false)
+
+const roles = ['UI/UX Designer', 'Frontend Developer', 'Creative Designer']
+
+useEffect(() => {
+  const currentRole = roles[currentIndex]
+  const timeout = setTimeout(() => {
+    if (!isDeleting) {
+      // Typing phase
+      if (displayText.length < currentRole.length) {
+        setDisplayText(currentRole.slice(0, displayText.length + 1))
+      } else {
+        setTimeout(() => setIsDeleting(true), 2000) // Pause before deleting
+      }
+    } else {
+      // Deleting phase
+      if (displayText.length > 0) {
+        setDisplayText(displayText.slice(0, -1))
+      } else {
+        setIsDeleting(false)
+        setCurrentIndex((prev) => (prev + 1) % roles.length)
+      }
+    }
+  }, isDeleting ? 50 : 100) // Faster deletion
+
+  return () => clearTimeout(timeout)
+}, [displayText, currentIndex, isDeleting])</code></pre>
+
+    <h2>📊 Progress Bar Animations</h2>
+    <p>Achievement section features smooth circular progress bars with animated number counters:</p>
+
+    <h3>Animated Counter Hook</h3>
+    <pre><code>const useAnimatedCounter = (end: number, duration: number = 2000) => {
+  const [count, setCount] = useState(0)
+  const [ref, inView] = useInView({ threshold: 0.5, triggerOnce: false })
+
+  useEffect(() => {
+    if (!inView) {
+      setCount(0)
+      return
+    }
+
+    let startTime: number
+    const animate = (currentTime: number) => {
+      if (!startTime) startTime = currentTime
+      const progress = Math.min((currentTime - startTime) / duration, 1)
+      
+      const easeOutQuart = 1 - Math.pow(1 - progress, 4)
+      setCount(Math.floor(easeOutQuart * end))
+      
+      if (progress < 1) {
+        requestAnimationFrame(animate)
+      }
+    }
+    
+    requestAnimationFrame(animate)
+  }, [end, duration, inView])
+
+  return [ref, count]
+}</code></pre>
+
+    <h3>Circular Progress Component</h3>
+    <pre><code>const CircularProgress = ({ percentage, size = 120 }) => {
+  const radius = (size - 8) / 2
+  const circumference = radius * 2 * Math.PI
+  const strokeDasharray = circumference
+  const strokeDashoffset = circumference - (percentage / 100) * circumference
+
+  return (
+    &lt;motion.svg
+      width={size}
+      height={size}
+      initial={{ rotate: -90 }}
+      animate={{ rotate: -90 }}
+    &gt;
+      &lt;motion.circle
+        cx={size / 2}
+        cy={size / 2}
+        r={radius}
+        stroke="#f97316"
+        strokeWidth="4"
+        fill="transparent"
+        strokeDasharray={strokeDasharray}
+        initial={{ strokeDashoffset: circumference }}
+        animate={{ strokeDashoffset }}
+        transition={{ duration: 2, ease: "easeOut" }}
+      /&gt;
+    &lt;/motion.svg&gt;
+  )
+}</code></pre>
+
+    <h2>🧭 Navigation & Active Link System</h2>
+
+    <h3>Smooth Scrolling Implementation</h3>
+    <pre><code>const scrollToSection = (sectionId: string) => {
+  const element = document.getElementById(sectionId)
+  if (element) {
+    const navHeight = 80 // Fixed navbar height
+    const elementPosition = element.offsetTop - navHeight
+    
+    window.scrollTo({
+      top: elementPosition,
+      behavior: 'smooth'
+    })
+  }
+}</code></pre>
+
+    <h3>Active Link Detection</h3>
+    <pre><code>const [activeSection, setActiveSection] = useState('home')
+
+useEffect(() => {
+  const handleScroll = () => {
+    const sections = ['home', 'services', 'about', 'achievements', 'portfolio', 'contact']
+    const navHeight = 80
+    
+    for (const sectionId of sections) {
+      const element = document.getElementById(sectionId)
+      if (element) {
+        const rect = element.getBoundingClientRect()
+        if (rect.top <= navHeight && rect.bottom >= navHeight) {
+          setActiveSection(sectionId)
+          break
+        }
+      }
+    }
+  }
+
+  window.addEventListener('scroll', handleScroll)
+  return () => window.removeEventListener('scroll', handleScroll)
+}, [])</code></pre>
+
+    <h2>🎨 Theme Integration</h2>
+    <p>All animations are theme-aware and adapt to light/dark mode changes:</p>
+
+    <pre><code>// Theme-aware animation variants
+const getThemeVariants = (theme: string) => ({
+  hidden: { 
+    opacity: 0, 
+    y: 60,
+    backgroundColor: theme === 'dark' ? '#1f2937' : '#ffffff'
+  },
+  visible: { 
+    opacity: 1, 
+    y: 0,
+    backgroundColor: theme === 'dark' ? '#111827' : '#f9fafb',
+    transition: { duration: 0.8, ease: "easeOut" }
+  }
+})</code></pre>
+
+    <h2>⚡ Performance Optimizations</h2>
+
+    <div class="feature-box">
+        <strong>Key Optimizations:</strong>
+        <ul>
+            <li><strong>triggerOnce: false</strong> - Animations retrigger on every scroll into view</li>
+            <li><strong>requestAnimationFrame</strong> - Smooth 60fps counter animations</li>
+            <li><strong>Intersection Observer</strong> - Efficient scroll detection</li>
+            <li><strong>CSS transforms</strong> - Hardware-accelerated animations</li>
+            <li><strong>Stagger animations</strong> - Prevents layout thrashing</li>
+        </ul>
+    </div>
+
+    <h2>🔧 Animation Configuration</h2>
+
+    <h3>Timing & Easing</h3>
+    <ul>
+        <li><strong>Entrance animations:</strong> 0.8s duration with easeOut</li>
+        <li><strong>Stagger delay:</strong> 0.2s between child elements</li>
+        <li><strong>Typing speed:</strong> 100ms per character, 50ms deletion</li>
+        <li><strong>Progress bars:</strong> 2s duration with easeOutQuart</li>
+        <li><strong>Counters:</strong> 2s duration with custom easing</li>
+    </ul>
+
+    <h3>Intersection Observer Settings</h3>
+    <pre><code>const observerOptions = {
+  threshold: 0.1,        // Trigger when 10% visible
+  triggerOnce: false,    // Retrigger on every entry
+  rootMargin: '0px 0px -50px 0px' // Offset trigger point
+}</code></pre>
+
+    <h2>🎯 Section-Specific Animations</h2>
+
+    <h3>Hero Section</h3>
+    <ul>
+        <li>Fade in from bottom with scale effect</li>
+        <li>Infinite typing animation with cursor blink</li>
+        <li>Staggered button animations</li>
+    </ul>
+
+    <h3>Services Section</h3>
+    <ul>
+        <li>Grid items animate with stagger effect</li>
+        <li>Hover animations on service cards</li>
+        <li>Icon bounce effect on card hover</li>
+    </ul>
+
+    <h3>About Section</h3>
+    <ul>
+        <li>Image slides in from left</li>
+        <li>Text content fades in from right</li>
+        <li>Skills badges animate with delay</li>
+    </ul>
+
+    <h3>Achievements Section</h3>
+    <ul>
+        <li>Circular progress bars animate on scroll</li>
+        <li>Numbers count up from 0 to target</li>
+        <li>Synchronized animation timing</li>
+    </ul>
+
+    <h3>Portfolio Section</h3>
+    <ul>
+        <li>Grid items fade in with stagger</li>
+        <li>Hover effects with scale and overlay</li>
+        <li>Filter buttons with active state animation</li>
+    </ul>
+
+    <h2>🚀 Getting Started</h2>
+    <p>To implement similar animations in your project:</p>
+
+    <ol>
+        <li>Install Framer Motion: <code>npm install framer-motion</code></li>
+        <li>Create reusable animation hooks</li>
+        <li>Define consistent animation variants</li>
+        <li>Use Intersection Observer for scroll triggers</li>
+        <li>Implement theme-aware animations</li>
+        <li>Optimize with requestAnimationFrame for counters</li>
+    </ol>
+
+    <div class="feature-box">
+        <strong>Pro Tips:</strong>
+        <ul>
+            <li>Always test animations on different devices and screen sizes</li>
+            <li>Use <code>will-change</code> CSS property for better performance</li>
+            <li>Implement <code>prefers-reduced-motion</code> for accessibility</li>
+            <li>Keep animation durations consistent across the site</li>
+        </ul>
+    </div>
+
+    <footer style="margin-top: 50px; padding-top: 20px; border-top: 1px solid #e5e7eb; text-align: center; color: #6b7280;">
+        <p>Portfolio Website Animation Documentation - Generated by v0</p>
+    </footer>
+</body>
+</html>
